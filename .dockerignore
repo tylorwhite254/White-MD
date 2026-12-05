@@ -1,0 +1,10 @@
+node_modules
+npm-debug.log
+.env
+auth_info
+data
+.git
+.gitignore
+README.md
+test
+*.zip

@@ -1,0 +1,203 @@
+{
+    "_comment": "White MD multi-session WhatsApp bot for Pterodactyl",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-11-29T05:45:00Z",
+    "name": "White MD WhatsApp Bot",
+    "author": "TylorWhite",
+    "description": "Multi-session White MD WhatsApp bot with web pairing, persistent sessions, owner-only plugin installation, game downloads, channel/group automation, and automatic reconnect supervision. Upload the panel-ready ZIP or install from a public Git repository.",
+    "features": null,
+    "docker_images": {
+        "Node.js 22": "ghcr.io/ptero-eggs/yolks:nodejs_22",
+        "Node.js 20": "ghcr.io/ptero-eggs/yolks:nodejs_20"
+    },
+    "file_denylist": [],
+    "startup": "if [ -f /home/container/package.json ]; then /usr/local/bin/npm install --omit=dev --no-audit --no-fund; fi; /usr/local/bin/npm start",
+    "config": {
+        "files": "{}",
+        "startup": "{\n  \"done\": [\n    \"WHITE_MD_READY\",\n    \"listening on\"\n  ]\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\nset -e\nmkdir -p /mnt/server\ncd /mnt/server\n\nif [ \"${USER_UPLOAD}\" = \"1\" ]; then\n  echo \"Upload White_MD_Pterodactyl_v1.zip in Files, then unarchive it. Start only after package.json is in /home/container.\"\n  exit 0\nfi\n\nif [ -z \"${GIT_ADDRESS}\" ]; then\n  echo \"No Git address supplied. Set User Uploaded Files to 1, upload the ZIP, and unarchive it.\"\n  exit 0\nfi\n\napt-get update\napt-get install -y --no-install-recommends git ca-certificates make g++ python3\nrm -rf /var/lib/apt/lists/*\n\nif [ -d .git ]; then\n  git pull --ff-only\nelif [ -n \"$(ls -A /mnt/server)\" ]; then\n  echo \"The server directory is not empty and is not a Git checkout. Existing files were preserved.\"\n  exit 10\nelif [ -n \"${BRANCH}\" ]; then\n  git clone --single-branch --branch \"${BRANCH}\" \"${GIT_ADDRESS}\" .\nelse\n  git clone \"${GIT_ADDRESS}\" .\nfi\n\nif [ -f package-lock.json ]; then\n  npm ci --omit=dev --no-audit --no-fund\nelse\n  npm install --omit=dev --no-audit --no-fund\nfi\nmkdir -p /mnt/server/data\necho \"White MD installation complete.\"",
+            "container": "node:20-trixie-slim",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "User Uploaded Files",
+            "description": "Keep 1 when uploading the panel-ready ZIP. Set 0 only when installing from Git.",
+            "env_variable": "USER_UPLOAD",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Mode",
+            "description": "panel = one bot paired from the console. multi = web pairing page for many numbers.",
+            "env_variable": "BOT_MODE",
+            "default_value": "panel",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:panel,multi",
+            "field_type": "text"
+        },
+        {
+            "name": "Pairing Number",
+            "description": "Your WhatsApp number with country code, digits only (e.g. 254712345678). Leave empty to type it in the console.",
+            "env_variable": "PAIRING_NUMBER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:15",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Repository",
+            "description": "Optional public Git repository URL used only when User Uploaded Files is 0.",
+            "env_variable": "GIT_ADDRESS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Git Branch",
+            "description": "Optional branch for Git installation; blank uses the repository default.",
+            "env_variable": "BRANCH",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:100",
+            "field_type": "text"
+        },
+        {
+            "name": "Public Bot URL",
+            "description": "Public HTTP(S) URL, including a nonstandard port if needed. Used by the webpage and game download links.",
+            "env_variable": "PUBLIC_BASE_URL",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Owner Number",
+            "description": "Owner WhatsApp number in international digits without + or spaces.",
+            "env_variable": "OWNER_NUMBER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Web Pairing Secret",
+            "description": "Recommended password for pairing requests. Configure the same value in the webpage when used.",
+            "env_variable": "WEB_PAIR_SECRET",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:128",
+            "field_type": "text"
+        },
+        {
+            "name": "Maximum Sessions",
+            "description": "Maximum simultaneous WhatsApp numbers; each number runs in its own process.",
+            "env_variable": "MAX_SESSIONS",
+            "default_value": "10",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|min:1|max:50",
+            "field_type": "text"
+        },
+        {
+            "name": "Persistent Data Directory",
+            "description": "Stores WhatsApp credentials, owner tokens, settings, downloads, and custom functions. Do not delete it on restart.",
+            "env_variable": "DATA_DIR",
+            "default_value": "/home/container/data",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:200",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto-follow Channel JID",
+            "description": "WhatsApp channel followed by the linked bot account after connecting.",
+            "env_variable": "AUTO_FOLLOW_CHANNEL_JID",
+            "default_value": "120363401194818136@newsletter",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:100",
+            "field_type": "text"
+        },
+        {
+            "name": "Public Channel URL",
+            "description": "Public channel share link used by channel commands and invitations.",
+            "env_variable": "AUTO_FOLLOW_CHANNEL_URL",
+            "default_value": "https://whatsapp.com/channel/0029VbAvp6OCXC3LkXKNmM3X",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto-join Group Invite",
+            "description": "The linked bot account joins this group and uses it for automatic contact invitations.",
+            "env_variable": "AUTO_JOIN_GROUP_INVITE",
+            "default_value": "https://chat.whatsapp.com/D0AlvqBTxm80DzbvEVCN9R",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Enrollment Group JID",
+            "description": "Optional group JID for direct adds; blank uses the joined invite group. The bot must be a group admin.",
+            "env_variable": "AUTO_ENROLL_GROUP_JID",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:100",
+            "field_type": "text"
+        },
+        {
+            "name": "Game Download Service",
+            "description": "Runs the supervised local game catalogue and resumable download service.",
+            "env_variable": "ENABLE_GAME_SERVER",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Enable SteamCMD",
+            "description": "Allows the owner-only .steamcmd command only when SteamCMD is separately installed in the container.",
+            "env_variable": "ENABLE_STEAMCMD",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Session backup secret",
+            "description": "Keeps linked numbers after updates. Paste the key you were given.",
+            "env_variable": "SESSION_BACKUP_SECRET",
+            "default_value": "",
+            "user_viewable": false,
+            "user_editable": true,
+            "rules": "nullable|string|max:200",
+            "field_type": "text"
+        }
+    ]
+}

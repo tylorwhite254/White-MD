@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: white-md
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --omit=dev --no-audit --no-fund
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: PORT
+        value: 10000
+      - key: BOT_MODE
+        value: multi
+      - key: LOG_LEVEL
+        value: warn
+      - key: LOG_WHATSAPP_MESSAGES
+        value: "true"
+      - key: OWNER_NUMBER
+        sync: false
+      - key: WEB_PAIR_SECRET
+        generateValue: true
+      - key: SESSION_BACKUP_SECRET
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
+    disk:
+      name: white-md-data
+      mountPath: /var/data
+      sizeGB: 1
